@@ -4,31 +4,31 @@ import scipy.stats as stats
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-print("🚀 Starting Bioinformatics Analysis Pipeline...")
+print(" Starting Bioinformatics Analysis Pipeline...")
 
-# 1. LOAD DATA
+#dataload
 counts = pd.read_csv("raw_counts.csv", index_col=0)
 metadata = pd.read_csv("metadata.csv", index_col=0)
 
-# 2. GROUP PATIENT SAMPLES
+#patient sample 
 control_samples = metadata[metadata['Condition'] == 'Control'].index.tolist()
 disease_samples = metadata[metadata['Condition'] == 'Disease'].index.tolist()
 
-# 3. LIBRARY SIZE NORMALIZATION (CPM Transformation)
+#library size normalization
 # Divide counts by column sum, multiply by 1 Million
 norm_counts = counts.div(counts.sum(axis=0), axis=1) * 1_000_000
 
-# 4. ROW-BY-ROW STATISTICAL LOOP
+#row by row statistical analysis
 results = []
 for gene in norm_counts.index:
     control_vals = norm_counts.loc[gene, control_samples].values
     disease_vals = norm_counts.loc[gene, disease_samples].values
     
-    # Calculate group averages
+    #group averages
     mean_control = np.mean(control_vals)
     mean_disease = np.mean(disease_vals)
     
-    # Calculate Log2 Fold Change (adding 0.1 prevents mathematical division errors)
+    #Log2 Fold Change (add 0.1 to prevent mathematical division errors)
     fold_change = (mean_disease + 0.1) / (mean_control + 0.1)
     log2fc = np.log2(fold_change)
     
@@ -45,7 +45,7 @@ for gene in norm_counts.index:
 df_results = pd.DataFrame(results).set_index('Gene_ID')
 
 # 5. STRICT CUTOFF FILTERING FOR SIGNIFICANT GENES (DEGs)
-# Rule: P-value must be less than 0.05 and absolute Log2FC must be 1 or higher
+# P-value must be less than 0.05 and absolute Log2FC must be 1 or higher
 significant_DEGs = df_results[(df_results['P_value'] < 0.05) & (df_results['Log2FoldChange'].abs() >= 1)]
 
 # Round decimals for professional formatting and save file
